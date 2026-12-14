@@ -15,6 +15,22 @@ run on your own machine (or your own server). Your documents never leave your ne
   date with a local model, then review the results by keyboard.
 - **Sort** the confirmed documents into folders by type and date, with a dry run and Undo.
 
+![The Folder Scanner after a scan: duplicates, a mismatched extension, and files already in the archive](docs/screenshots/scanner.jpg)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/dashboard.jpg" alt="Dashboard: the chosen folder and what needs attention"></td>
+    <td><img src="docs/screenshots/extraction.jpg" alt="Content extraction running"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/classification.jpg" alt="Classification: types, dates and confidence, reviewed by keyboard"></td>
+    <td><img src="docs/screenshots/cleaning.jpg" alt="Cleaning: a dry run before documents are moved into folders"></td>
+  </tr>
+</table>
+
+The screenshots show sample data, drawn by the screens' tests: `CL_SCREENSHOTS=$PWD/build/screenshots ./gradlew jvmTest`
+writes them as PNGs to that folder.
+
 Built with Kotlin Multiplatform and Compose Multiplatform (JVM desktop), SQLDelight and PDFBox.
 The app icon is drawn by [`composeApp/icons/RenderIcon.java`](composeApp/icons/RenderIcon.java):
 run `java composeApp/icons/RenderIcon.java composeApp/icons` on macOS after changing it.

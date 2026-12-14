@@ -23,17 +23,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cleaninglady.core.designsystem.ClAppearance
 import cleaninglady.core.designsystem.ClColors
 import cleaninglady.core.designsystem.CleaningLadyTheme
-import cleaninglady.core.designsystem.component.ClBarCount
-import cleaninglady.core.designsystem.component.ClBarIconButton
-import cleaninglady.core.designsystem.component.ClBarPath
-import cleaninglady.core.designsystem.component.ClBarTab
-import cleaninglady.core.designsystem.component.ClTooltip
-import cleaninglady.core.designsystem.component.ClTopBar
+import cleaninglady.core.designsystem.component.ClAppBar
+import cleaninglady.core.designsystem.component.ClTabCount
 import cleaninglady.core.designsystem.component.clScanlines
-import cleaninglady.core.designsystem.component.ScanSpinner
-import cleaninglady.core.designsystem.component.Tag
-import cleaninglady.core.designsystem.component.TopBarDivider
-import cleaninglady.core.designsystem.icon.ClIcons
 import cleaninglady.core.model.JobState
 import cleaninglady.feature.classification.ClassificationAction
 import cleaninglady.feature.classification.ClassificationEffect
@@ -165,15 +157,18 @@ fun App(
         // The terminal look's scan lines lie over everything, dialogs included.
         Box(Modifier.fillMaxSize().then(if (appearance == ClAppearance.TERMINAL) Modifier.clScanlines() else Modifier)) {
             Column(Modifier.fillMaxSize().background(ClColors.Background)) {
-                AppTopBar(
-                    current = current,
+                ClAppBar(
+                    current = current.tab,
                     folderPath = folderPath,
                     scanRunning = scanRunning,
                     fileCount = { ExtractionFileCount(extraction) },
                     reviewCount = reviewCount,
                     readyCount = readyCount,
                     // Settings' state is read when clicked: it's always current (no WhileOnScreen).
-                    onSelect = { if (folderPath != null || it == Screen.DASHBOARD) nav.go(current, it, settings.state.value.dirty) },
+                    onSelect = { tab ->
+                        val to = tab.screen
+                        if (folderPath != null || to == Screen.DASHBOARD) nav.go(current, to, settings.state.value.dirty)
+                    },
                     appearance = appearance,
                     onNextAppearance = onNextAppearance,
                     onGear = {
@@ -254,122 +249,5 @@ private fun SettingsRoute(vm: SettingsViewModel, modifier: Modifier) {
 @Composable
 private fun ExtractionFileCount(vm: ExtractionViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
-    TabCount(state.fileCount, ClColors.NeutralPill, ClColors.TextMuted)
-}
-
-/** A tab's count: a [Tag], or in the terminal look a framed number. */
-@Composable
-private fun TabCount(n: Int, background: androidx.compose.ui.graphics.Color, color: androidx.compose.ui.graphics.Color) {
-    if (ClColors.isTerminal) ClBarCount(n.toString())
-    else Tag(n.toString(), background, color, padding = PaddingValues(horizontal = 7.dp, vertical = 1.dp))
-}
-
-/**
- * The folder path sits at the right on the dashboard and next to the tabs on the other screens (at
- * the right on every screen in the terminal look). The Settings gear is last; no tab is selected
- * while Settings is open.
- */
-@Composable
-private fun AppTopBar(
-    current: Screen,
-    folderPath: String?,
-    scanRunning: Boolean,
-    /** The Content Extraction tab's count, shown while that tab is. */
-    fileCount: @Composable () -> Unit,
-    /** Classified documents that need review: shown on the Classification tab when there are any. */
-    reviewCount: Int,
-    /** Files ready to file: shown on the Cleaning tab when there are any. */
-    readyCount: Int,
-    onSelect: (Screen) -> Unit,
-    appearance: ClAppearance,
-    onNextAppearance: (() -> Unit)?,
-    onGear: () -> Unit,
-) {
-    val pathStyle = CleaningLadyTheme.typography.monoSmall
-    val terminal = appearance == ClAppearance.TERMINAL
-    ClTopBar(
-        tabs = {
-            ClBarTab("Dashboard", selected = current == Screen.DASHBOARD, onClick = { onSelect(Screen.DASHBOARD) })
-            ClBarTab(
-                "Folder Scanner",
-                selected = current == Screen.SCANNER,
-                onClick = { onSelect(Screen.SCANNER) },
-                icon = ClIcons.FolderSearch,
-                trailing = { if (scanRunning) ScanSpinner() },
-            )
-            ClBarTab(
-                "Content Extraction",
-                selected = current == Screen.EXTRACTION,
-                onClick = { onSelect(Screen.EXTRACTION) },
-                trailing = {
-                    if (current == Screen.EXTRACTION) fileCount()
-                },
-            )
-            ClBarTab(
-                "Classification",
-                selected = current == Screen.CLASSIFICATION,
-                onClick = { onSelect(Screen.CLASSIFICATION) },
-                trailing = {
-                    if (reviewCount > 0) {
-                        ClTooltip("Documents that need review") {
-                            TabCount(reviewCount, ClColors.WarningTint, ClColors.Warning)
-                        }
-                    }
-                },
-            )
-            ClBarTab(
-                "Cleaning",
-                selected = current == Screen.CLEANING,
-                onClick = { onSelect(Screen.CLEANING) },
-                trailing = {
-                    if (readyCount > 0) {
-                        ClTooltip("Files ready to file") {
-                            TabCount(readyCount, ClColors.NeutralPill, ClColors.TextMuted)
-                        }
-                    }
-                },
-            )
-            if (!terminal && current != Screen.DASHBOARD && folderPath != null) {
-                Row(
-                    Modifier.fillMaxHeight().padding(start = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TopBarDivider()
-                    Text(folderPath, style = pathStyle, color = ClColors.TextSecondary, maxLines = 1)
-                }
-            }
-        },
-        trailing = {
-            when {
-                terminal -> ClBarPath(folderPath ?: "No folder selected", Modifier.padding(end = 14.dp))
-                current == Screen.SETTINGS -> Unit
-                folderPath == null -> Text("No folder selected", style = CleaningLadyTheme.typography.caption, color = ClColors.TextSecondary)
-                current == Screen.DASHBOARD -> Text(folderPath, style = pathStyle, color = ClColors.TextSecondary)
-            }
-            // Shows the look it switches to: light → dark → terminal → light. Left out while the looks can't be switched.
-            if (onNextAppearance != null) {
-                val (nextIcon, nextName) = when (appearance.next()) {
-                    ClAppearance.LIGHT -> ClIcons.Sun to "light"
-                    ClAppearance.DARK -> ClIcons.Moon to "dark"
-                    ClAppearance.TERMINAL -> ClIcons.Terminal to "terminal"
-                }
-                ClTooltip("${nextName.replaceFirstChar { it.uppercase() }} mode") {
-                    ClBarIconButton(
-                        nextIcon,
-                        contentDescription = "Switch to $nextName mode",
-                        onClick = onNextAppearance,
-                        modifier = Modifier.padding(start = if (terminal) 0.dp else 14.dp),
-                    )
-                }
-            }
-            ClBarIconButton(
-                ClIcons.Gear,
-                contentDescription = "Settings",
-                onClick = onGear,
-                modifier = Modifier.padding(start = if (terminal) (if (onNextAppearance == null) 0.dp else 8.dp) else (if (onNextAppearance == null) 14.dp else 4.dp)),
-                active = current == Screen.SETTINGS,
-            )
-        },
-    )
+    ClTabCount(state.fileCount)
 }

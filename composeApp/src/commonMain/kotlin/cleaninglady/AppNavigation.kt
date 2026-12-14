@@ -1,11 +1,19 @@
 package cleaninglady
 
+import cleaninglady.core.designsystem.component.AppTab
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** The app's screens, one per top bar tab plus Settings behind the gear. */
 enum class Screen { DASHBOARD, SCANNER, EXTRACTION, CLASSIFICATION, CLEANING, SETTINGS }
+
+/** This screen's tab in the top bar; Settings has none. */
+val Screen.tab: AppTab?
+    get() = if (this == Screen.SETTINGS) null else AppTab.valueOf(name)
+
+val AppTab.screen: Screen get() = Screen.valueOf(name)
 
 /**
  * Which screen is shown, and leaving Settings with changes not saved: the user is asked

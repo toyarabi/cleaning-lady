@@ -26,11 +26,14 @@ internal object SampleScannerData {
     val files = listOf(
         file("invoice_2026_03.pdf", FileType.PDF, 248, invoice, duplicate = true),
         file("scan_0012.jpg", FileType.JPEG, 3100, scan, duplicate = true),
-        file("IMG_4471.HEIC", FileType.HEIC, 2400, hash("b2a610", "b120")),
-        file("notes.txt", FileType.TEXT, 4, hash("41339e", "999c")),
+        file("IMG_4471.HEIC", FileType.HEIC, 2400, hash("b2a610", "b120"))
+            .copy(known = KnownTag.InArchive("~/Documents/Sorted/photos/2026-08/IMG_4471.HEIC")),
+        file("notes.txt", FileType.TEXT, 4, hash("41339e", "999c"))
+            .copy(known = KnownTag.Filed("2026-11-23", "~/Documents/Sorted/notes.txt")),
         file("umowa_najmu.docx", FileType.ZIP, 86, umowa, duplicate = true),
         file("receipt.png", FileType.PDF, 412, hash("cb6d7e", "7156"), mismatch = true),
-        file("statement_08.pdf", FileType.PDF, 190, hash("5d20af", "e613")),
+        file("statement_08.pdf", FileType.PDF, 190, hash("5d20af", "e613"))
+            .copy(known = KnownTag.InArchive("~/Documents/Sorted/Bank statement/2026-08/statement_08.pdf")),
         file("contract_scan.pdf", FileType.PDF, 500, hash("1d7b92", "a6e0"), isNew = true),
         file("invoice_2026_03 copy.pdf", FileType.PDF, 248, invoice, duplicate = true),
         file("backup_2025.zip", FileType.ZIP, 7800, hash("90ce14", "3b7a")),
@@ -89,6 +92,7 @@ internal object SampleScannerData {
             counters = Counters(firstScan = false, files = 16, newFiles = 2, bytes = files.sumOf { it.size }),
             files = files,
             duplicates = duplicates,
+            alreadyHave = AlreadyHave(inArchive = 2, filed = 1, archive = ArchiveStatus.DONE),
             unreadable = Unreadable(
                 2,
                 "Permission denied in Inbox/private/",

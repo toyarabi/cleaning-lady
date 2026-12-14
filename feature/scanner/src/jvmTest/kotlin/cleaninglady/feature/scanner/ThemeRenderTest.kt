@@ -2,6 +2,8 @@ package cleaninglady.feature.scanner
 
 import androidx.compose.runtime.Composable
 import cleaninglady.core.testing.renderInAllThemes
+import cleaninglady.core.designsystem.component.AppTab
+import cleaninglady.core.testing.readmeScreenshot
 import kotlin.test.Test
 
 /** Renders the screen headless in both themes to build/scanner-*.png, to compare with the design by eye. */
@@ -12,6 +14,7 @@ class ThemeRenderTest {
     fun screens() {
         render("scanning") { ScannerScreen(SampleScannerData.scanning, onAction = {}) }
         render("complete") { ScannerScreen(SampleScannerData.complete, onAction = {}) }
+        readmeScreenshot("scanner", AppTab.SCANNER) { ScannerScreen(SampleScannerData.complete, onAction = {}) }
         render("duplicates") { ScannerScreen(SampleScannerData.complete.copy(tab = ScannerTab.DUPLICATES), onAction = {}) }
         render("rotation") { ScannerScreen(SampleScannerData.complete.copy(tab = ScannerTab.ROTATION), onAction = {}, rotation = SampleScannerData.rotation) }
     }

@@ -1,6 +1,8 @@
 package cleaninglady.feature.classification
 
 import cleaninglady.core.testing.renderInAllThemes
+import cleaninglady.core.designsystem.component.AppTab
+import cleaninglady.core.testing.readmeScreenshot
 import kotlin.test.Test
 
 /**
@@ -21,6 +23,7 @@ class ClassificationRenderTest {
         )
         for ((name, state) in states) {
             renderInAllThemes("classification", name) { ClassificationScreen(state, onAction = {}) }
+            if (name == "classified") readmeScreenshot("classification", AppTab.CLASSIFICATION) { ClassificationScreen(state, onAction = {}) }
         }
     }
 }

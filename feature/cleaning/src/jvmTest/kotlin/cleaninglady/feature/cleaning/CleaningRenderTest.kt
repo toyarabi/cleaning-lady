@@ -8,6 +8,8 @@ import cleaninglady.core.designsystem.ClColors
 import cleaninglady.core.model.DocumentType
 import cleaninglady.core.model.SortMode
 import cleaninglady.core.testing.renderInAllThemes
+import cleaninglady.core.designsystem.component.AppTab
+import cleaninglady.core.testing.readmeScreenshot
 import kotlin.test.Test
 
 /** Renders the screen headless in both themes to build/cleaning-*.png, to compare with the design by eye. */
@@ -66,6 +68,7 @@ class CleaningRenderTest {
             trashLine = "3 Inbox files go to the Trash",
         )
         render("dry-run", dry)
+        readmeScreenshot("cleaning", AppTab.CLEANING, readyCount = 3) { CleaningScreen(dry, {}) }
         render("preview", dry.copy(dryRun = null, trashLine = null, rows = rows.map { it.copy(resolve = null, status = if (it.status is RowStatus.Held) it.status else RowStatus.WillFile("Will move"), destinationStyle = if (it.status is RowStatus.Held) PathStyle.MUTED else PathStyle.NORMAL) }))
         render(
             "done",
