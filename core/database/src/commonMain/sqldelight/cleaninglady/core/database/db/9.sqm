@@ -1,0 +1,5 @@
+-- Version 9 -> 10: where a classification came from, as a column (it was read from the text in model).
+ALTER TABLE classification ADD COLUMN origin TEXT NOT NULL DEFAULT 'MODEL';
+UPDATE classification SET origin = 'PHOTO_WITHOUT_TEXT' WHERE model = 'none (no text in the image)';
+UPDATE classification SET origin = 'FILE_FORMAT' WHERE model = 'none (an ebook file)';
+UPDATE classification SET origin = 'BY_HAND' WHERE model = 'none (picked by hand, no text)';

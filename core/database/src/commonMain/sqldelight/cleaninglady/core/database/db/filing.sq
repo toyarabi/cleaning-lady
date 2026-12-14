@@ -1,0 +1,44 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- Every file a Move / Copy (or its Undo) handled, kept for good: where it came from, where it went and how. Not tied to folder or file rows, which go
+-- when a folder is rescanned or removed.
+CREATE TABLE filing (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    -- When the run started (groups one Move / Copy / Undo) and when this file was handled, epoch ms.
+    run_at INTEGER NOT NULL,
+    filed_at INTEGER NOT NULL,
+    sha256 TEXT AS FileHash NOT NULL,
+    size INTEGER,
+    -- The scanned folder and the file's path in it, as it was.
+    source_folder TEXT NOT NULL,
+    source_path TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    -- MOVE or COPY.
+    mode TEXT NOT NULL,
+    -- MOVED, COPIED, REPLACED, TRASHED, ALREADY_THERE, SKIPPED, FAILED; Undo: UNDONE, UNDO_SKIPPED, UNDO_FAILED.
+    outcome TEXT NOT NULL,
+    -- Relative to the destination: where it went, or the archived copy it matched (TRASHED, ALREADY_THERE).
+    target TEXT,
+    -- REPLACED: the archived copies sent to the Trash, one per line.
+    trashed_archived TEXT,
+    -- What it was filed as (DocumentType name, ISO date).
+    doc_type TEXT,
+    doc_date TEXT,
+    -- Why it was skipped or failed.
+    detail TEXT
+);
+
+CREATE INDEX filing_sha256 ON filing(sha256);
+
+insert:
+INSERT INTO filing (run_at, filed_at, sha256, size, source_folder, source_path, destination, mode, outcome, target, trashed_archived, doc_type, doc_date, detail)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+forContent:
+SELECT * FROM filing WHERE sha256 = ? ORDER BY filed_at, id;
+
+-- Everything done with the contents of folder ?, newest first for each content.
+forFolderContents:
+SELECT * FROM filing
+WHERE sha256 IN (SELECT sha256 FROM file WHERE folder_id = ? AND sha256 IS NOT NULL AND size > 0)
+ORDER BY sha256, filed_at DESC, id DESC;

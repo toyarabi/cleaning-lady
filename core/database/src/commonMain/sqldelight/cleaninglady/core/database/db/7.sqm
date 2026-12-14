@@ -1,0 +1,6 @@
+-- Version 7 -> 8: contents left out of extraction, classification and Cleaning (see left_out.sq).
+CREATE TABLE left_out (
+    folder_id INTEGER NOT NULL REFERENCES folder(id) ON DELETE CASCADE,
+    sha256 TEXT NOT NULL,
+    PRIMARY KEY (folder_id, sha256)
+);

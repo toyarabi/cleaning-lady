@@ -1,0 +1,18 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- "Use new location" choices on the Cleaning screen, by folder and content hash: the file goes to its
+-- planned path and the archived copies to the Trash. No row: keep the archived copy (the default).
+CREATE TABLE sort_choice (
+    folder_id INTEGER NOT NULL REFERENCES folder(id) ON DELETE CASCADE,
+    sha256 TEXT AS FileHash NOT NULL,
+    PRIMARY KEY (folder_id, sha256)
+);
+
+forFolder:
+SELECT sha256 FROM sort_choice WHERE folder_id = ?;
+
+insert:
+INSERT OR IGNORE INTO sort_choice (folder_id, sha256) VALUES (?, ?);
+
+delete:
+DELETE FROM sort_choice WHERE folder_id = ? AND sha256 = ?;

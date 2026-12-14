@@ -1,0 +1,77 @@
+{
+  "intro": "You sort personal documents, mostly Polish, by type. Read the document text and choose one type:",
+  "types": [
+    {
+      "id": "MEDICAL",
+      "label": "Medical",
+      "description": "medical examinations and care: test and lab results, visit and examination notes, doctors' letters, referrals, prescriptions and sick-leave notes from a doctor.",
+      "folder": "Medical/{YYYY-MM}",
+      "color": "red",
+      "example": "wyniki_krwi.pdf"
+    },
+    {
+      "id": "OFFICIAL",
+      "label": "Official",
+      "description": "letters and decisions from government offices, the tax office (urząd skarbowy), social insurance, courts and city offices. Not contracts.",
+      "folder": "Official/{YYYY-MM}",
+      "color": "blue",
+      "example": "decyzja_urzad_skarbowy.pdf"
+    },
+    {
+      "id": "INSURANCE",
+      "label": "Insurance",
+      "description": "policies, certificates and claims from insurance companies.",
+      "folder": "Insurance/{YYYY-MM}",
+      "color": "green",
+      "example": "polisa_2026.pdf"
+    },
+    {
+      "id": "INVOICE",
+      "label": "Invoice",
+      "description": "invoices (faktura, faktura VAT, rachunek), bills and receipts (paragon), whoever issued them: a shop, clinic, pharmacy, office or insurance company. A document that bills something; not a list of payments already made.",
+      "folder": "Invoice/{YYYY-MM}",
+      "color": "violet",
+      "example": "faktura_FV_03_2026.pdf"
+    },
+    {
+      "id": "CONTRACT",
+      "label": "Contract",
+      "description": "contracts and agreements (umowa) signed by the person: buying or selling property, employment and work contracts, leases and rentals, and their annexes and payment schedules (harmonogram). The agreement itself, not its invoices or payment statements.",
+      "folder": "Contract/{YYYY-MM}",
+      "color": "teal",
+      "example": "umowa_najmu.pdf"
+    },
+    {
+      "id": "BANK_STATEMENT",
+      "label": "Bank statement",
+      "description": "statements from a bank: bank account statements (wyciąg z rachunku, wyciąg bankowy), credit card statements, lists of transactions and bank confirmations of a transfer (potwierdzenie przelewu). Not an invoice or bill.",
+      "folder": "Bank statement/{YYYY-MM}",
+      "color": "slate",
+      "example": "wyciag_bankowy_2026_08.pdf"
+    },
+    {
+      "id": "UNCLASSIFIED",
+      "label": "Unclassified",
+      "description": "anything else, e.g. manuals, leaflets and notes.",
+      "folder": "Unclassified",
+      "color": "grey",
+      "example": "notatka.txt"
+    },
+    {
+      "id": "PHOTO",
+      "label": "Photo",
+      "description": "a photo or picture that isn't a document: people, places, pets, things, screenshots of apps or chats, memes. A photo of a document (a receipt, a letter, an ID card) is that document's type, not a photo.",
+      "folder": "photos/{YYYY-MM}",
+      "color": "coral",
+      "example": "IMG_20260812_143012.jpg"
+    },
+    {
+      "id": "EBOOK",
+      "label": "Ebook",
+      "description": "books and book-length publications: ebooks, novels, textbooks, technical and programming books, long guides and course materials. Not a short manual or documentation for a device, which is unclassified, and not an article, letter or CV.",
+      "folder": "Ebook",
+      "color": "indigo",
+      "example": "kotlin_in_action.pdf"
+    }
+  ]
+}

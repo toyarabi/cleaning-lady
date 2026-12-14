@@ -1,0 +1,109 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- A file found by scanning. rel_path is '/'-separated and relative to the folder root.
+-- Missing files are found by last_seen_scan_id < the current scan and deleted when a scan completes.
+CREATE TABLE file (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    folder_id INTEGER NOT NULL REFERENCES folder(id) ON DELETE CASCADE,
+    rel_path TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    modified_at INTEGER NOT NULL,
+    sha256 TEXT AS FileHash,
+    detected_type TEXT,
+    ext_mismatch INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    first_seen_scan_id INTEGER NOT NULL,
+    last_seen_scan_id INTEGER NOT NULL,
+    UNIQUE (folder_id, rel_path)
+);
+
+CREATE INDEX file_sha256 ON file(sha256);
+CREATE INDEX file_last_seen ON file(folder_id, last_seen_scan_id);
+CREATE INDEX file_folder_sha256 ON file(folder_id, sha256);
+
+-- One file per content and folder: the readable copy (hashed, no error) with the lowest id. What extraction,
+-- classification and the rotation check work on; the other copies share its results by hash. Not an aggregate,
+-- so a query's folder_id = ? reaches the file table (and its indexes) directly.
+CREATE VIEW content_file AS
+SELECT f.* FROM file f
+WHERE f.sha256 IS NOT NULL AND f.error IS NULL
+AND NOT EXISTS (
+    SELECT 1 FROM file o
+    WHERE o.folder_id = f.folder_id AND o.sha256 = f.sha256 AND o.error IS NULL AND o.id < f.id
+);
+
+selectByPath:
+SELECT * FROM file WHERE folder_id = ? AND rel_path = ?;
+
+selectAllForFolder:
+SELECT * FROM file WHERE folder_id = ? ORDER BY rel_path;
+
+upsert:
+INSERT INTO file (
+    folder_id, rel_path, size, modified_at, sha256, detected_type, ext_mismatch, error,
+    first_seen_scan_id, last_seen_scan_id
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (folder_id, rel_path) DO UPDATE SET
+    size = excluded.size,
+    modified_at = excluded.modified_at,
+    sha256 = excluded.sha256,
+    detected_type = excluded.detected_type,
+    ext_mismatch = excluded.ext_mismatch,
+    error = excluded.error,
+    last_seen_scan_id = excluded.last_seen_scan_id;
+
+markSeen:
+UPDATE file SET last_seen_scan_id = ? WHERE id = ?;
+
+countMissing:
+SELECT COUNT(*) FROM file WHERE folder_id = ? AND last_seen_scan_id < ?;
+
+deleteMissing:
+DELETE FROM file WHERE folder_id = ? AND last_seen_scan_id < ?;
+
+summary:
+SELECT
+    COUNT(*) AS files,
+    COALESCE(SUM(size), 0) AS bytes,
+    COALESCE(SUM(ext_mismatch), 0) AS mismatches,
+    COALESCE(SUM(CASE WHEN error IS NOT NULL THEN 1 ELSE 0 END), 0) AS unreadable
+FROM file WHERE folder_id = ?;
+
+-- Empty files are never counted as duplicates of each other.
+duplicateStats:
+SELECT
+    COUNT(*) AS group_count,
+    COALESCE(SUM(copies), 0) AS file_count,
+    COALESCE(SUM(size * (copies - 1)), 0) AS reclaimable
+FROM (
+    SELECT MAX(size) AS size, COUNT(*) AS copies FROM file
+    WHERE folder_id = ? AND sha256 IS NOT NULL AND size > 0
+    GROUP BY sha256 HAVING COUNT(*) > 1
+);
+
+-- Every copy of every content found more than once in the folder, in one query (it was one per group); grouped and
+-- ordered by the repository.
+duplicateFiles:
+SELECT * FROM file
+WHERE folder_id = :folderId AND sha256 IN (
+    SELECT sha256 FROM file
+    WHERE folder_id = :folderId AND sha256 IS NOT NULL AND size > 0
+    GROUP BY sha256 HAVING COUNT(*) > 1
+)
+ORDER BY sha256, rel_path;
+
+selectMismatches:
+SELECT * FROM file WHERE folder_id = ? AND ext_mismatch = 1 ORDER BY rel_path;
+
+selectUnreadable:
+SELECT * FROM file WHERE folder_id = ? AND error IS NOT NULL ORDER BY rel_path;
+
+-- The other scanned folders holding a content of folder :folderId: the copy's folder and its path there.
+-- Empty files never count as the same content.
+copiesInOtherFolders:
+SELECT DISTINCT f.sha256, d.path AS folder_path, o.rel_path
+FROM file f
+JOIN file o ON o.sha256 = f.sha256 AND o.folder_id != f.folder_id AND o.error IS NULL
+JOIN folder d ON d.id = o.folder_id
+WHERE f.folder_id = :folderId AND f.sha256 IS NOT NULL AND f.error IS NULL AND f.size > 0
+ORDER BY f.sha256, d.path, o.rel_path;

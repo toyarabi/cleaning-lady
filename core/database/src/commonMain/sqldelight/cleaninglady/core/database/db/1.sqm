@@ -1,0 +1,11 @@
+-- Version 1 -> 2: extracted text (see extracted_text.sq).
+CREATE TABLE extracted_text (
+    sha256 TEXT NOT NULL,
+    method TEXT NOT NULL,
+    text TEXT NOT NULL,
+    page_count INTEGER,
+    truncated INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    extracted_at INTEGER NOT NULL,
+    PRIMARY KEY (sha256, method)
+);

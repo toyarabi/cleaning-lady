@@ -1,0 +1,53 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- The page rotation check, by content hash (copies share it). A content is checked once:
+-- rotation_check marks it, page_rotation holds the pages it flagged (none: upright).
+-- page is 1-based for a PDF page, 0 for an image. Turns are clockwise degrees.
+-- suggested is null when the detector wasn't sure; guess is its answer anyway.
+CREATE TABLE rotation_check (
+    sha256 TEXT AS FileHash NOT NULL PRIMARY KEY,
+    checked_at INTEGER NOT NULL
+);
+
+CREATE TABLE page_rotation (
+    sha256 TEXT AS FileHash NOT NULL,
+    page INTEGER NOT NULL,
+    page_count INTEGER,
+    suggested INTEGER,
+    guess INTEGER NOT NULL,
+    confidence REAL NOT NULL,
+    dismissed INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (sha256, page)
+);
+
+-- One readable file per content (the lowest id) of the given types, not checked yet.
+unchecked:
+SELECT f.id, f.sha256, f.rel_path, f.detected_type FROM content_file f
+WHERE f.folder_id = :folderId AND f.detected_type IN :types
+AND NOT EXISTS (SELECT 1 FROM rotation_check c WHERE c.sha256 = f.sha256)
+ORDER BY f.rel_path;
+
+markChecked:
+INSERT OR REPLACE INTO rotation_check (sha256, checked_at) VALUES (?, ?);
+
+deletePages:
+DELETE FROM page_rotation WHERE sha256 = ?;
+
+insertPage:
+INSERT OR REPLACE INTO page_rotation (sha256, page, page_count, suggested, guess, confidence, dismissed)
+VALUES (?, ?, ?, ?, ?, ?, 0);
+
+forFolder:
+SELECT * FROM page_rotation
+WHERE dismissed = 0
+AND sha256 IN (SELECT sha256 FROM file WHERE folder_id = ? AND sha256 IS NOT NULL)
+ORDER BY sha256, page;
+
+dismiss:
+UPDATE page_rotation SET dismissed = 1 WHERE sha256 = ? AND page = ?;
+
+deleteOrphanChecks:
+DELETE FROM rotation_check WHERE sha256 NOT IN (SELECT sha256 FROM file WHERE sha256 IS NOT NULL);
+
+deleteOrphanPages:
+DELETE FROM page_rotation WHERE sha256 NOT IN (SELECT sha256 FROM file WHERE sha256 IS NOT NULL);

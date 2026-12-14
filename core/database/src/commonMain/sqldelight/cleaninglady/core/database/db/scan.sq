@@ -1,0 +1,44 @@
+-- One scan run. status is a ScanStatus name; times are epoch millis.
+CREATE TABLE scan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    folder_id INTEGER NOT NULL REFERENCES folder(id) ON DELETE CASCADE,
+    started_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    status TEXT NOT NULL,
+    files_found INTEGER NOT NULL DEFAULT 0,
+    bytes_found INTEGER NOT NULL DEFAULT 0,
+    files_hashed INTEGER NOT NULL DEFAULT 0,
+    files_unchanged INTEGER NOT NULL DEFAULT 0,
+    files_new INTEGER NOT NULL DEFAULT 0,
+    files_changed INTEGER NOT NULL DEFAULT 0,
+    files_removed INTEGER NOT NULL DEFAULT 0,
+    errors INTEGER NOT NULL DEFAULT 0,
+    error_message TEXT
+);
+
+CREATE INDEX scan_folder ON scan(folder_id, id);
+
+insert:
+INSERT INTO scan (folder_id, started_at, status) VALUES (?, ?, 'RUNNING');
+
+updateCounts:
+UPDATE scan SET
+    files_found = ?, bytes_found = ?, files_hashed = ?, files_unchanged = ?,
+    files_new = ?, files_changed = ?, files_removed = ?, errors = ?
+WHERE id = ?;
+
+finish:
+UPDATE scan SET status = ?, finished_at = ?, error_message = ? WHERE id = ?;
+
+selectById:
+SELECT * FROM scan WHERE id = ?;
+
+selectLatestForFolder:
+SELECT * FROM scan WHERE folder_id = ? ORDER BY id DESC LIMIT 1;
+
+-- On launch: scans still RUNNING belong to a previous run of the app that quit or crashed.
+markRunningAsInterrupted:
+UPDATE scan SET status = 'INTERRUPTED', finished_at = ? WHERE status = 'RUNNING';
+
+lastInsertRowId:
+SELECT last_insert_rowid();

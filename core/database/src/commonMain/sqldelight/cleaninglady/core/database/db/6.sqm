@@ -1,0 +1,28 @@
+-- Version 6 -> 7: the filing history (see filing.sq).
+CREATE TABLE filing (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    -- When the run started (groups one Move / Copy / Undo) and when this file was handled, epoch ms.
+    run_at INTEGER NOT NULL,
+    filed_at INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    size INTEGER,
+    -- The scanned folder and the file's path in it, as it was.
+    source_folder TEXT NOT NULL,
+    source_path TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    -- MOVE or COPY.
+    mode TEXT NOT NULL,
+    -- MOVED, COPIED, REPLACED, TRASHED, ALREADY_THERE, SKIPPED, FAILED; Undo: UNDONE, UNDO_SKIPPED, UNDO_FAILED.
+    outcome TEXT NOT NULL,
+    -- Relative to the destination: where it went, or the archived copy it matched (TRASHED, ALREADY_THERE).
+    target TEXT,
+    -- REPLACED: the archived copies sent to the Trash, one per line.
+    trashed_archived TEXT,
+    -- What it was filed as (DocumentType name, ISO date).
+    doc_type TEXT,
+    doc_date TEXT,
+    -- Why it was skipped or failed.
+    detail TEXT
+);
+
+CREATE INDEX filing_sha256 ON filing(sha256);

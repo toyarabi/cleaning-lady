@@ -1,0 +1,65 @@
+# Gradle
+.gradle/
+.gradle-pi/caches/*/cc-keystore/gradle.keystore
+**/build/
+
+# Kotlin/Java compiled files
+*.class
+*.jar
+# Gradle wrapper must be in git, or a fresh clone can't run ./gradlew.
+!gradle/wrapper/gradle-wrapper.jar
+*.war
+*.ear
+
+# IDE files
+*.iml
+.idea/
+.vscode/
+
+# Logs
+*.log
+logs/
+
+# Database files (the app's and the tests'; a schema snapshot SQLDelight verifies migrations against is kept)
+*.db
+*.db-shm
+*.db-wal
+!core/database/src/**/*.db
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local configuration
+local.properties
+
+# Pi‑specific runtime data
+.pi/
+.pi-app/
+.pi-app.json
+
+# Pi tooling caches
+.gradle-pi/
+
+# Kotlin compiler caches
+.kotlin/
+
+# Misc local helper folders
+.claude/
+.dev-data/
+test-data/
+
+# Project documentation & private notes
+BACKLOG.md
+PROGRESS.md
+SESSION-*.md
+STATUS.md
+
+# Backup files
+*.bak
+*.backup
+
+
+
+# Old private git history (backup, never published)
+.private-history/

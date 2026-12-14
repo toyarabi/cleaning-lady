@@ -1,0 +1,2 @@
+-- Version 2 -> 3: pages that need OCR (see extracted_text.sq).
+ALTER TABLE extracted_text ADD COLUMN ocr_pages TEXT;

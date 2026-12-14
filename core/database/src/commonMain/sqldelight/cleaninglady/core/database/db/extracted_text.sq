@@ -1,0 +1,56 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- Text read from a file's content, one row per content hash and extraction method.
+-- Keyed by hash, not file id: copies share one row and a moved file keeps its text.
+-- No foreign key (a hash isn't unique in file). Kept when no file has the content any more (an
+-- input folder may be deleted after filing; the work done on it must stay).
+CREATE TABLE extracted_text (
+    sha256 TEXT AS FileHash NOT NULL,
+    method TEXT NOT NULL,
+    text TEXT NOT NULL,
+    page_count INTEGER,
+    truncated INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    extracted_at INTEGER NOT NULL,
+    -- Pages that need OCR, 1-based and comma-separated ("1,3"); NULL when none.
+    ocr_pages TEXT,
+    -- Length of text in characters, and 1 when it isn't only spaces, tabs and line breaks: stored, not read from
+    -- the whole text on every query (SqlExtractionRepository.save).
+    chars INTEGER NOT NULL DEFAULT 0,
+    has_text INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (sha256, method)
+);
+
+-- One readable file per content (the lowest id) whose content has no text for the method yet.
+pending:
+SELECT f.sha256, f.rel_path, f.size, f.modified_at FROM content_file f
+WHERE f.folder_id = :folderId AND f.detected_type IN :types
+AND NOT EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.method = :method)
+ORDER BY f.rel_path;
+
+-- One readable file per content (the lowest id) whose :markedBy result marked pages for OCR and
+-- that has no text for :method yet.
+pendingOcr:
+SELECT f.sha256, f.rel_path, f.size, f.modified_at FROM content_file f
+WHERE f.folder_id = :folderId AND f.detected_type IN :types
+AND EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.method = :markedBy AND t.ocr_pages IS NOT NULL)
+AND NOT EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.method = :method)
+ORDER BY f.rel_path;
+
+-- One readable file per content (the lowest id), with or without text: for running a method again.
+targets:
+SELECT f.sha256, f.rel_path, f.size, f.modified_at FROM content_file f
+WHERE f.folder_id = :folderId AND f.detected_type IN :types
+ORDER BY f.rel_path;
+
+-- What is stored for a folder's contents, without the text.
+statusesForFolder:
+SELECT sha256, method, chars, page_count, error, ocr_pages FROM extracted_text
+WHERE sha256 IN (SELECT sha256 FROM file WHERE folder_id = ? AND sha256 IS NOT NULL);
+
+upsert:
+INSERT OR REPLACE INTO extracted_text (sha256, method, text, page_count, truncated, error, extracted_at, ocr_pages, chars, has_text)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+select:
+SELECT * FROM extracted_text WHERE sha256 = ? AND method = ?;

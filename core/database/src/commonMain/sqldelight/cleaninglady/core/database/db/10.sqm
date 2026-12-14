@@ -1,0 +1,12 @@
+-- Version 10 -> 11:
+-- * A folder's files by content: duplicates and per-folder hash lookups used the sha256 index alone (7.3 s instead of
+--   8 ms for duplicateGroups at 20k files).
+-- * The text's length and whether it has readable text are stored with it, not read from the whole text on every
+--   query. Same definitions as SqlExtractionRepository.save: length in characters, readable = not only spaces, tabs
+--   and line breaks.
+CREATE INDEX file_folder_sha256 ON file(folder_id, sha256);
+ALTER TABLE extracted_text ADD COLUMN chars INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE extracted_text ADD COLUMN has_text INTEGER NOT NULL DEFAULT 0;
+UPDATE extracted_text SET
+    chars = length(text),
+    has_text = CASE WHEN length(trim(text, ' ' || char(9) || char(10) || char(13))) > 0 THEN 1 ELSE 0 END;

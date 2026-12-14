@@ -1,0 +1,18 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- Contents the user left out of extraction, classification and Cleaning, by folder and content hash:
+-- every copy of the file is left out. No row: the content takes part (the default).
+CREATE TABLE left_out (
+    folder_id INTEGER NOT NULL REFERENCES folder(id) ON DELETE CASCADE,
+    sha256 TEXT AS FileHash NOT NULL,
+    PRIMARY KEY (folder_id, sha256)
+);
+
+forFolder:
+SELECT sha256 FROM left_out WHERE folder_id = ?;
+
+insert:
+INSERT OR IGNORE INTO left_out (folder_id, sha256) VALUES (?, ?);
+
+delete:
+DELETE FROM left_out WHERE folder_id = ? AND sha256 = ?;

@@ -1,0 +1,6 @@
+-- Version 5 -> 6: the Cleaning screen's "Use new location" choices (see sort_choice.sq).
+CREATE TABLE sort_choice (
+    folder_id INTEGER NOT NULL REFERENCES folder(id) ON DELETE CASCADE,
+    sha256 TEXT NOT NULL,
+    PRIMARY KEY (folder_id, sha256)
+);

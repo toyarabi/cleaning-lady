@@ -1,0 +1,8 @@
+-- Version 8 -> 9: the content_file view (see file.sq).
+CREATE VIEW content_file AS
+SELECT f.* FROM file f
+WHERE f.sha256 IS NOT NULL AND f.error IS NULL
+AND NOT EXISTS (
+    SELECT 1 FROM file o
+    WHERE o.folder_id = f.folder_id AND o.sha256 = f.sha256 AND o.error IS NULL AND o.id < f.id
+);

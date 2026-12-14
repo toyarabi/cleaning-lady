@@ -1,0 +1,90 @@
+import cleaninglady.core.model.value.FileHash;
+
+-- A document's type and date, one row per content hash (copies share it, a moved file keeps it).
+-- The model's columns are replaced when it runs again; the user_* columns and reviewed stay.
+-- No foreign key (a hash isn't unique in file). Kept when no file has the content any more (an
+-- input folder may be deleted after filing; the work done on it must stay).
+CREATE TABLE classification (
+    sha256 TEXT AS FileHash NOT NULL PRIMARY KEY,
+    -- DocumentType name, e.g. MEDICAL.
+    type TEXT NOT NULL,
+    -- 0..1; NULL when Ollama sent no probabilities.
+    confidence REAL,
+    reason TEXT NOT NULL,
+    -- ISO date (2026-03-04) the model picked; NULL when none fits.
+    date TEXT,
+    -- Dates found in the text, one per line: ISO date, a tab, the line it was found on.
+    found_dates TEXT NOT NULL,
+    model TEXT NOT NULL,
+    -- ExtractionMethod name of the text that was read; NONE when no text was read (an ebook file).
+    source_method TEXT NOT NULL,
+    trimmed INTEGER NOT NULL DEFAULT 0,
+    overflow INTEGER NOT NULL DEFAULT 0,
+    classified_at INTEGER NOT NULL,
+    user_type TEXT,
+    user_date TEXT,
+    reviewed INTEGER NOT NULL DEFAULT 0,
+    -- ClassificationOrigin name: MODEL, or how it was found without the model.
+    origin TEXT NOT NULL DEFAULT 'MODEL'
+);
+
+-- One readable file per content (the lowest id) whose content has readable extracted text
+-- (not only spaces, tabs and line breaks), or is an image whose OCR ran and found none: a photo.
+-- GLM_OCR is only ever an image file's method (a PDF's OCR is PDF_OCR), so a PDF is never a photo.
+-- An ebook, told by its magic bytes (FileType EPUB or MOBI, not by its name), is listed without any text.
+targets:
+SELECT f.sha256, f.rel_path, f.detected_type FROM content_file f
+WHERE f.folder_id = :folderId
+AND (
+    EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.error IS NULL AND t.has_text = 1)
+    OR EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.method = 'GLM_OCR' AND t.error IS NULL)
+    OR f.detected_type IN ('EPUB', 'MOBI')
+)
+ORDER BY f.rel_path;
+
+-- Like targets, only contents without a classification.
+pending:
+SELECT f.sha256, f.rel_path, f.detected_type FROM content_file f
+WHERE f.folder_id = :folderId
+AND (
+    EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.error IS NULL AND t.has_text = 1)
+    OR EXISTS (SELECT 1 FROM extracted_text t WHERE t.sha256 = f.sha256 AND t.method = 'GLM_OCR' AND t.error IS NULL)
+    OR f.detected_type IN ('EPUB', 'MOBI')
+)
+AND NOT EXISTS (SELECT 1 FROM classification c WHERE c.sha256 = f.sha256)
+ORDER BY f.rel_path;
+
+saveResult:
+INSERT INTO classification (sha256, type, confidence, reason, date, found_dates, model, source_method, trimmed, overflow, classified_at, origin)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (sha256) DO UPDATE SET
+    type = excluded.type,
+    confidence = excluded.confidence,
+    reason = excluded.reason,
+    date = excluded.date,
+    found_dates = excluded.found_dates,
+    model = excluded.model,
+    source_method = excluded.source_method,
+    trimmed = excluded.trimmed,
+    overflow = excluded.overflow,
+    classified_at = excluded.classified_at,
+    origin = excluded.origin;
+
+select:
+SELECT * FROM classification WHERE sha256 = ?;
+
+forFolder:
+SELECT * FROM classification
+WHERE sha256 IN (SELECT sha256 FROM file WHERE folder_id = ? AND sha256 IS NOT NULL);
+
+setUserType:
+UPDATE classification SET user_type = ? WHERE sha256 = ?;
+
+setUserDate:
+UPDATE classification SET user_date = ? WHERE sha256 = ?;
+
+confirm:
+UPDATE classification SET reviewed = 1 WHERE sha256 = ?;
+
+resetReview:
+UPDATE classification SET user_type = NULL, user_date = NULL, reviewed = 0 WHERE sha256 = ?;

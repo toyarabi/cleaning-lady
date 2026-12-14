@@ -1,0 +1,30 @@
+-- A folder the user added. Booleans are 0/1.
+CREATE TABLE folder (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    path TEXT NOT NULL UNIQUE,
+    include_subfolders INTEGER NOT NULL,
+    include_hidden INTEGER NOT NULL,
+    added_at INTEGER NOT NULL,
+    check_rotation INTEGER NOT NULL DEFAULT 1
+);
+
+insert:
+INSERT INTO folder (path, include_subfolders, include_hidden, check_rotation, added_at) VALUES (?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM folder WHERE id = ?;
+
+selectByPath:
+SELECT * FROM folder WHERE path = ?;
+
+selectAll:
+SELECT * FROM folder ORDER BY added_at DESC;
+
+updateOptions:
+UPDATE folder SET include_subfolders = ?, include_hidden = ?, check_rotation = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM folder WHERE id = ?;
+
+lastInsertRowId:
+SELECT last_insert_rowid();
